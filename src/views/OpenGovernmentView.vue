@@ -1,12 +1,16 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { PhDownloadSimple, PhFilePdf, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
+import { PhDownloadSimple, PhFilePdf, PhFileText, PhMagnifyingGlass, PhX } from '@phosphor-icons/vue'
+import { bidNotice } from '../data/bidNotice'
 import PageIntro from '../components/PageIntro.vue'
 import { cmsContent, formatCmsDate } from '../stores/cmsContent'
 
 const query = ref('')
 const category = ref('all')
-const publications = computed(() => [...cmsContent.publications].sort((a, b) => Date.parse(b.publishedDate || b.date || '') - Date.parse(a.publishedDate || a.date || '')))
+const publications = computed(() => [
+  { ...bidNotice, summary: `${bidNotice.summary} Submission deadline: ${bidNotice.deadline}.` },
+  ...cmsContent.publications,
+].sort((a, b) => Date.parse(b.publishedDate || b.date || '') - Date.parse(a.publishedDate || a.date || '')))
 const categories = computed(() => [...new Set(publications.value.map((item) => item.category).filter(Boolean))].sort())
 const filteredPublications = computed(() => {
   const term = query.value.trim().toLocaleLowerCase()
@@ -35,14 +39,14 @@ const clearFilters = () => { query.value = ''; category.value = 'all' }
         </div>
         <div v-if="filteredPublications.length" class="notice-board__list">
           <article v-for="publication in filteredPublications" :key="`${publication.title}-${publication.referenceNumber || ''}`" class="notice-document">
-            <div class="notice-document__icon"><PhFilePdf :size="27" weight="duotone" /><span>{{ publication.format || 'PDF' }}</span></div>
+            <div class="notice-document__icon"><component :is="publication.format === 'DOCX' ? PhFileText : PhFilePdf" :size="27" weight="duotone" /><span>{{ publication.format || 'PDF' }}</span></div>
             <div class="notice-document__copy">
               <div class="notice-document__meta"><span>{{ publication.category || 'Municipal document' }}</span><time v-if="publication.publishedDate" :datetime="publication.publishedDate">{{ formatCmsDate(publication.publishedDate) }}</time></div>
               <h3>{{ publication.title }}</h3>
               <p v-if="publication.summary">{{ publication.summary }}</p>
               <dl v-if="publication.department || publication.referenceNumber"><div v-if="publication.department"><dt>Issued by</dt><dd>{{ publication.department }}</dd></div><div v-if="publication.referenceNumber"><dt>Reference</dt><dd>{{ publication.referenceNumber }}</dd></div></dl>
             </div>
-            <a v-if="publication.url" class="notice-document__download" :href="publication.url" :download="publication.fileName || undefined" target="_blank" rel="noreferrer"><PhDownloadSimple :size="19" weight="bold" /><span>Download PDF</span></a>
+            <a v-if="publication.url" class="notice-document__download" :href="publication.url" :download="publication.fileName || undefined" target="_blank" rel="noreferrer"><PhDownloadSimple :size="19" weight="bold" /><span>Download {{ publication.format || 'PDF' }}</span></a>
             <span v-else class="notice-document__pending">File pending publication</span>
           </article>
         </div>

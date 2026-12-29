@@ -1,4 +1,5 @@
 <script setup>
+import { bidNotice } from '../data/bidNotice'
 import { computed } from 'vue'
 import { PhArrowRight, PhFileText } from '@phosphor-icons/vue'
 import PageIntro from '../components/PageIntro.vue'
@@ -21,11 +22,19 @@ const tenders = computed(() => cmsContent.updates.filter((update) =>
       <div class="site-container grid gap-10 lg:grid-cols-[0.68fr_1.32fr] lg:gap-20">
         <div>
           <p class="section-kicker">Work with the council</p>
-          <h2 class="section-title mt-4">Open procurement notices</h2>
+          <h2 class="section-title mt-4">Procurement notices</h2>
           <p class="section-description">Always confirm submission requirements and deadlines in the official notice before preparing a bid.</p>
         </div>
 
-        <div v-if="tenders.length" class="grid gap-4">
+        <div class="grid min-w-0 gap-4">
+          <article id="bid-notice-2" class="scroll-mt-28 bg-canvas p-6 sm:p-8">
+            <p class="content-meta">{{ bidNotice.category }} <span>/</span> {{ formatCmsDate(bidNotice.publishedDate) }}</p>
+            <h3 class="mt-3 text-xl font-extrabold leading-tight">{{ bidNotice.title }}</h3>
+            <p class="mt-3 break-words text-sm font-semibold">{{ bidNotice.referenceNumber }}</p>
+            <p class="mt-3 text-sm leading-7">{{ bidNotice.summary }}</p>
+            <p class="mt-3 text-sm leading-7">Deliver bids in person to the Municipal Council’s {{ bidNotice.department }} by <strong>{{ bidNotice.deadline }}</strong>.</p>
+            <a class="text-link mt-5" :href="bidNotice.url" :download="bidNotice.fileName">Download bid notice ({{ bidNotice.format }}) <PhArrowRight :size="16" weight="bold" /></a>
+          </article>
           <article v-for="tender in tenders" :key="tender.title" class="bg-canvas p-6 sm:p-8">
             <div class="flex items-start gap-4">
               <span class="grid h-12 w-12 shrink-0 place-items-center bg-sage-100 text-civic-800"><PhFileText :size="23" /></span>
@@ -39,12 +48,6 @@ const tenders = computed(() => cmsContent.updates.filter((update) =>
           </article>
         </div>
 
-        <div v-else class="bg-sage-50 p-8 sm:p-10" role="status">
-          <PhFileText class="text-civic-700" :size="32" />
-          <h2 class="mt-5 text-2xl font-extrabold tracking-[-0.035em]">No active tenders are currently published</h2>
-          <p class="mt-3 max-w-xl text-sm leading-7 text-ink/62">New procurement notices will appear here when they are released by the Municipal Council.</p>
-          <RouterLink class="text-link mt-6" to="/contact#e8ebf0ck">Contact the procurement desk <PhArrowRight :size="16" weight="bold" /></RouterLink>
-        </div>
       </div>
     </section>
   </div>

@@ -2845,6 +2845,7 @@
   position: relative;
   display: grid;
   min-height: 24rem;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 12.5rem 1fr;
   overflow: hidden;
   background: #f2f0e9;
@@ -2896,11 +2897,44 @@
   object-fit: cover;
   object-position: 50% 10%;
 }
+.leadership-card__portrait--image img[src="/images/town-clerk-landscape.png"],
 .leadership-card--town-clerk .leadership-card__portrait--image img {
   object-fit: cover;
   object-position: center;
   transform: scale(1.12);
   transform-origin: 50% 38%;
+}
+/* Align the supplied portraits by crown and chin within the landscape frame. */
+.leadership-card__portrait--image.leadership-card__portrait:has(img[src="/images/speaker.png"]) {
+  background: url('/images/speaker.png') center 22.4% / 100% 182%;
+}
+.leadership-card__portrait img[src="/images/speaker.png"],
+.leadership-card__portrait img[src="/images/pro.png"] {
+  position: absolute;
+  max-width: none;
+  width: auto;
+  height: 182%;
+  top: 10%;
+  left: 49%;
+  transform: translate(-52%, -15.6%);
+  mask-image: linear-gradient(to right, transparent, black 10% 90%, transparent);
+}
+.leadership-card__portrait:has(img[src="/images/pro.png"])::before {
+  display: block;
+  inset: -10%;
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: 0;
+  opacity: 1;
+  background: url('/images/pro.png') 15% 0 / 220% auto;
+  filter: blur(7px);
+}
+.leadership-card__portrait img[src="/images/pro.png"] {
+  height: 245%;
+  transform: translate(-48.6%, -22.2%);
+  mask-image: url('/images/pro-mask.svg');
+  mask-size: 100% 100%;
 }
 .leadership-card__portrait > span {
   position: relative;

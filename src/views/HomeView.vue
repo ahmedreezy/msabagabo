@@ -1,4 +1,5 @@
 <script setup>
+import { bidNotice } from '../data/bidNotice'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   PhArrowRight,
@@ -68,9 +69,9 @@ const notices = [
   },
   {
     type: 'Procurement',
-    title: 'Current tenders and bidding opportunities',
-    date: 'Supplier information',
-    to: '/tenders',
+    title: bidNotice.title,
+    date: `Deadline: ${bidNotice.deadline}`,
+    to: '/tenders#bid-notice-2',
   },
   {
     type: 'Citizen information',
