@@ -1,0 +1,1 @@
+var e=`/images/municipal-logo.png`;export{e as t};
