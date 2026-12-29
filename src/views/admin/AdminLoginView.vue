@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { PhArrowRight, PhCheckCircle, PhLockKey, PhWarningCircle } from '@phosphor-icons/vue'
-import { isSupabaseConfigured } from '../../lib/supabase'
+import { isSupabaseConfigured, recoveringPassword, supabase } from '../../lib/supabase'
 import { cmsAuth } from '../../services/cms'
 
 const router = useRouter()
@@ -10,12 +10,33 @@ const email = ref('')
 const password = ref('')
 const submitting = ref(false)
 const errorMessage = ref('')
+const requesting = ref(false)
+const notice = ref('')
+
+const toggleRecovery = () => {
+  requesting.value = !requesting.value
+  password.value = errorMessage.value = notice.value = ''
+}
 
 const submit = async () => {
   errorMessage.value = ''
+  notice.value = ''
   submitting.value = true
   try {
-    await cmsAuth.signIn(email.value.trim(), password.value)
+    if (recoveringPassword.value) {
+      const { error } = await supabase.auth.updateUser({ password: password.value })
+      if (error) throw error
+      recoveringPassword.value = false
+    } else if (requesting.value) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.value.trim(), {
+        redirectTo: new URL('/admin/login', window.location.origin).href,
+      })
+      if (error) throw error
+      notice.value = 'If this address has a CMS account, check your inbox for a recovery link.'
+      return
+    } else {
+      await cmsAuth.signIn(email.value.trim(), password.value)
+    }
     await router.replace('/admin')
   } catch (error) {
     errorMessage.value = error.message || 'Sign-in failed. Check your details and try again.'
@@ -43,7 +64,7 @@ const submit = async () => {
       <div class="admin-login__form-wrap">
         <span class="admin-login__lock"><PhLockKey :size="24" /></span>
         <p class="admin-login__eyebrow">Secure access</p>
-        <h2 id="admin-login-title">Sign in to the CMS</h2>
+        <h2 id="admin-login-title">{{ recoveringPassword ? 'Choose a new password' : requesting ? 'Reset your password' : 'Sign in to the CMS' }}</h2>
 
         <div v-if="!isSupabaseConfigured" class="admin-login__setup" role="status">
           <PhWarningCircle :size="20" />
@@ -51,15 +72,17 @@ const submit = async () => {
         </div>
 
         <form v-else @submit.prevent="submit">
-          <label><span>Email address</span><input v-model="email" type="email" autocomplete="email" required /></label>
-          <label><span>Password</span><input v-model="password" type="password" autocomplete="current-password" minlength="8" required /></label>
+          <label v-if="!recoveringPassword"><span>Email address</span><input v-model="email" type="email" autocomplete="email" required /></label>
+          <label v-if="recoveringPassword || !requesting"><span>{{ recoveringPassword ? 'New password' : 'Password' }}</span><input v-model="password" type="password" :autocomplete="recoveringPassword ? 'new-password' : 'current-password'" minlength="8" required /></label>
+          <p v-if="notice" role="status">{{ notice }}</p>
           <p v-if="errorMessage" class="admin-login__error" role="alert"><PhWarningCircle :size="17" /> {{ errorMessage }}</p>
           <button type="submit" :disabled="submitting">
-            <span>{{ submitting ? 'Signing in…' : 'Sign in' }}</span><PhArrowRight :size="18" weight="bold" />
+            <span>{{ submitting ? 'Please wait…' : recoveringPassword ? 'Save password' : requesting ? 'Send recovery link' : 'Sign in' }}</span><PhArrowRight :size="18" weight="bold" />
           </button>
         </form>
 
-        <RouterLink class="admin-login__back" to="/">Return to public website</RouterLink>
+        <button v-if="isSupabaseConfigured && !recoveringPassword" type="button" class="admin-login__back" :disabled="submitting" @click="toggleRecovery">{{ requesting ? 'Back to sign in' : 'Forgot password?' }}</button>
+        <div><RouterLink class="admin-login__back" to="/">Return to public website</RouterLink></div>
       </div>
     </section>
   </main>

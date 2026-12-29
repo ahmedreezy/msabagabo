@@ -1,6 +1,6 @@
 # Municipal Supabase migration
 
-Production is still on Cloud. Do not merge the workflow until the private target has passed the checks below. Never commit credentials, exports or backup keys.
+The main build targets the government server at https://makindyesmc.go.ug using the same-domain API routes. Netlify builds testing separately. Never commit credentials, exports or backup keys.
 
 ## Staged services
 
@@ -27,11 +27,13 @@ Keep a separate protected copy of the recovery key in council custody. Off-serve
 
 ## Sender and assistant configuration
 
-The cloud project uses the built-in Auth sender. The private stack needs a new SMTP login. Confirm the sender mailbox and a tested TLS port before setting SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_ADMIN_EMAIL and SMTP_SENDER_NAME in the root-only stack .env. The proposed mailbox is no-reply@makindyesmc.go.ug on mail.makindyesmc.go.ug. Verify delivery and the recovery link with a test account before enabling production email.
+The cloud project uses the built-in Auth sender. The government stack uses no-reply@makindyesmc.go.ug on mail.makindyesmc.go.ug with STARTTLS on port 587. Keep SMTP credentials in the root-only stack .env. Check the SMTP certificate after each renewal and verify delivery to an authorized account. Recovery links return to /admin/login.
 
 Keep OPENAI_API_KEY empty pending a council project key with access to the Responses API. The functions service reads OPENAI_API_KEY and OPENAI_CHAT_MODEL through the Compose override. Set them only in the private stack .env. After configuration, run `docker compose up -d auth functions` from the stack directory. Test an actual assistant response and a rejected unauthorized request without logging tokens or personal data.
 
 ## Cutover gates
+
+For a fresh restore, omit old Auth sessions, refresh tokens and MFA session claims. Restore identities and user IDs. Upload media via Storage rather than copying object metadata alone. Apply 020_fix_release_validation.sql after 008_content_revisions.sql and test the isolated restore with psql -v ON_ERROR_STOP=1 -f ops/supabase/check-release.sql. The test rolls back its fixtures.
 
 1. For the existing HTTPS domain, place same-domain.inc and proxy-headers.inc in /opt/msmc-supabase. Include same-domain.inc inside the existing HTTPS server block, check for route conflicts, then test Nginx before reload. Verify static files, REST, Auth, Storage, the assistant, and Vue fallback. Alternatively use api.nginx.conf only with a separate DNS record and certificate. Keep Studio private. Configure council SMTP and server-only assistant secrets. Verify Auth redirects, uploads, email delivery, and the assistant with production origins.
 2. Use the [official database restore procedure](https://supabase.com/docs/guides/self-hosting/restore-from-platform) against a clean target. Export Cloud roles, schema, data, custom Auth triggers and Storage policies over a protected connection. Preserve IDs, accounts and both editor roles. Do not promote users without council approval. Transfer Storage objects separately and validate sizes and references. Take an encrypted local backup of the source first. Never use the rehearsal database as production.
