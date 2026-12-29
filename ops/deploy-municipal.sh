@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 022
 base=/www/wwwroot/makindyesmc.go.ug-vue
-repo=https://github.com/ahmedreezy/msabagabo.git
+repo=https://github.com/dape-technologies/msabagabo.git
 cd "$base"
 exec 9>.deploy.lock
 flock -n 9 || exit 0
