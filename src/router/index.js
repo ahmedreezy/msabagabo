@@ -135,7 +135,12 @@ router.beforeEach(async (to) => {
   try {
     const session = await cmsAuth.getSession()
     if (to.meta.requiresAuth && !session) return { name: 'admin-login' }
-    if (to.meta.guestOnly && session) return { name: 'admin' }
+    // Supabase establishes the session before emitting PASSWORD_RECOVERY.
+    // Keep the reset form mounted and discard the sensitive callback fragment.
+    if (to.name === 'admin-login' && new URLSearchParams(to.hash.slice(1)).get('type') === 'recovery') {
+      return { name: 'admin-login', query: { recovery: '1' }, replace: true }
+    }
+    if (to.meta.guestOnly && session && to.query.recovery !== '1') return { name: 'admin' }
     return true
   } catch {
     return to.meta.requiresAuth ? { name: 'admin-login' } : true
