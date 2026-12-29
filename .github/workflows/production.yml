@@ -28,13 +28,25 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Verify production build
+        env:
+          VITE_SUPABASE_URL: ${{ github.ref == 'refs/heads/main' && vars.MSMC_PRODUCTION_URL || '' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref == 'refs/heads/main' && vars.MSMC_PRODUCTION_PUBLIC_KEY || '' }}
         run: |
-          grep -E '^VITE_SUPABASE_(URL|PUBLISHABLE_KEY)=' .env.example > .env.production.local
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            test "$VITE_SUPABASE_URL" = 'https://api.makindyesmc.go.ug'
+            [[ "$VITE_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]]
+          fi
           npm run build
           for file in index.html images/speaker.png images/pro.png images/pro-mask.svg; do
             test -s "dist/$file"
           done
-          grep -q 'xzjfkwlpnjedlwxysozm.supabase.co' dist/assets/*.js
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            grep -Fq "$VITE_SUPABASE_URL" dist/assets/*.js
+            if grep -Eq 'https://[a-z0-9-]+\.supabase\.co' dist/assets/*.js; then
+              echo 'Unexpected cloud Supabase reference in production'
+              exit 1
+            fi
+          fi
           printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

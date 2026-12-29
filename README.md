@@ -6,7 +6,7 @@ Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://
 
 ## Production deployment
 
-GitHub Actions builds `main` and publishes only the compiled public files to `production-dist`. This generated branch includes `revision.txt` with the source commit. Never merge it into source branches. The production build uses only the two public Supabase settings from `.env.example`.
+GitHub Actions builds `main` and publishes only the compiled public files to `production-dist`. This generated branch includes `revision.txt` with the source commit. Never merge it into source branches. Before merging the self-hosting branch, follow the [Supabase cutover checklist](ops/supabase/README.md). Production builds on this branch require the public GitHub variables `MSMC_PRODUCTION_URL` and `MSMC_PRODUCTION_PUBLIC_KEY`.
 
 To provision the government server, install a reviewed copy of `ops/deploy-municipal.sh` outside the web root. Run it as a dedicated deployment user with write access to `/www/wwwroot/makindyesmc.go.ug-vue` and read access to the public repository. After verifying the first release, point the aaPanel Nginx site root at `/www/wwwroot/makindyesmc.go.ug-vue/current` and retain the existing Vue fallback. Schedule the installed script every five minutes. Changes to the installed script require separate review and installation. Check `https://makindyesmc.go.ug/revision.txt` against the latest main SHA. For rollback, pause the schedule, switch the symlink to a verified earlier release and verify the site before resuming. Monitor disk usage and retain a previous working release.
 

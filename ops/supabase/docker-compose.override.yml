@@ -1,0 +1,19 @@
+services:
+  api-gw:
+    ports: !override
+      - "127.0.0.1:18000:8000"
+  supavisor:
+    ports: !override
+      - "127.0.0.1:15432:5432"
+      - "127.0.0.1:16543:6543"
+  functions:
+    mem_limit: 512m
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_CHAT_MODEL: ${OPENAI_CHAT_MODEL:-gpt-5.4-mini}
+      CHAT_ALLOWED_ORIGINS: https://makindyesmc.go.ug
+      CHAT_RATE_LIMIT_SALT: ${CHAT_RATE_LIMIT_SALT:?Missing CHAT_RATE_LIMIT_SALT}
+  db:
+    mem_limit: 1536m
+  studio:
+    mem_limit: 640m
