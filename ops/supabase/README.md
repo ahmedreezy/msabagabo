@@ -8,7 +8,22 @@ The root-owned installation is in `/opt/msmc-supabase`. The upstream Docker sour
 
 The gateway including Studio listens on loopback port 18000. Pooler ports 15432 and 16543 are local only. Use authenticated private access to Studio. Do not expose the gateway root. Public registration is disabled. The public URL is https://api.makindyesmc.go.ug and Auth uses the /auth/v1 endpoint.
 
-Health checks run every ten minutes and log failures to the system journal under msmc-health. The nightly job at 01:20 UTC uses Restic. Store the local recovery key separately in approved secure custody. Configure a second initialized repository using a root-only offsite.env with RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE and provider settings. Run backup.sh, check both repositories, restore the municipal tag off-server, and verify the files and database before switching. Retain 7 daily, 4 weekly and 3 monthly snapshots. Only the database named postgres and stack files are in the scheduled backup. The rehearsal database is disposable. The cloud-cms and cloud-media snapshots are point-in-time local exports, not complete Cloud backups.
+## Automated backups
+
+The daily job runs at 01:20 UTC (04:20 Kampala). In aaPanel Files, open `/www/backup/makindyesmc.go.ug/supabase/` to locate the encrypted Restic repository. Keep the directory root-owned with mode 0700 and outside every website root. Use Restic to manage snapshots. Deleting individual repository files can damage multiple backups.
+
+The scheduled snapshot covers the self-hosted database named postgres, roles, configuration, uploads and functions. The rehearsal database is disposable. The cloud-cms and cloud-media tags are point-in-time exports only. Retention is 7 daily, 4 weekly and 3 monthly municipal snapshots. Health checks run every ten minutes and log failures to the system journal under msmc-health.
+
+For a local integrity check run as root on the server.
+
+```sh
+export RESTIC_REPOSITORY=/www/backup/makindyesmc.go.ug/supabase
+export RESTIC_PASSWORD_FILE=/opt/msmc-supabase/recovery.key
+restic snapshots
+restic check --read-data
+```
+
+Keep a separate protected copy of the recovery key in council custody. For independent disaster recovery, configure an initialized remote Restic repository through root-only `/opt/msmc-supabase/offsite.env` with RESTIC_REPOSITORY, a separate RESTIC_PASSWORD_FILE and provider settings. The same aaPanel server can run the copy job. Verify the remote repository and restore the municipal tag off-server before cutover.
 
 ## Cutover gates
 
