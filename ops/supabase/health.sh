@@ -16,6 +16,8 @@ docker compose exec -T db pg_isready -U postgres -d postgres >/dev/null
 [[ $(awk '/MemAvailable/ {print $2}' /proc/meminfo) -ge 524288 ]] || fail "Less than 512 MiB available"
 [[ -n $(find ../last-success -mmin -1560 -print) ]] || fail "Backup older than 26 hours"
 if [[ -f ../live ]]; then
-  curl --max-time 10 -fsS -H "apikey: $key" 'https://api.makindyesmc.go.ug/rest/v1/cms_entries?collection=eq.leadership&select=slug' | jq -e 'length>=4' >/dev/null
+  url=$(sed -n 's/^SUPABASE_PUBLIC_URL=//p' .env)
+  [[ $url == https://makindyesmc.go.ug || $url == https://api.makindyesmc.go.ug ]] || fail "Unexpected Supabase URL"
+  curl --max-time 10 -fsS -H "apikey: $key" "$url/rest/v1/cms_entries?collection=eq.leadership&select=slug" | jq -e 'length>=4' >/dev/null
 fi
 date -u +%FT%TZ > ../last-healthy

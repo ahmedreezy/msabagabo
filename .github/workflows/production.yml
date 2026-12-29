@@ -33,7 +33,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ github.ref == 'refs/heads/main' && vars.MSMC_PRODUCTION_PUBLIC_KEY || '' }}
         run: |
           if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            test "$VITE_SUPABASE_URL" = 'https://api.makindyesmc.go.ug'
+            [[ "$VITE_SUPABASE_URL" == 'https://makindyesmc.go.ug' || "$VITE_SUPABASE_URL" == 'https://api.makindyesmc.go.ug' ]]
             [[ "$VITE_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]]
           fi
           npm run build
