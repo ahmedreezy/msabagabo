@@ -6,11 +6,11 @@ Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://
 
 ## Production deployment
 
-Netlify is configured by `netlify.toml` to run `npm run build`, publish the generated `dist` directory, and serve `index.html` for Vue Router URLs.
+GitHub Actions builds `main` and publishes only the compiled public files to `production-dist`. This generated branch includes `revision.txt` with the source commit. Never merge it into source branches. The production build uses only the two public Supabase settings from `.env.example`.
 
-The GitHub Actions workflow in `.github/workflows/production.yml` verifies pull requests into `main` and every merged revision. Netlify's connected Git integration then builds and publishes pushes to `main`; this avoids storing Netlify account tokens in GitHub or running duplicate production deploys.
+To provision the government server, install a reviewed copy of `ops/deploy-municipal.sh` outside the web root. Run it as a dedicated deployment user with write access to `/www/wwwroot/makindyesmc.go.ug-vue` and read access to the public repository. After verifying the first release, point the aaPanel Nginx site root at `/www/wwwroot/makindyesmc.go.ug-vue/current` and retain the existing Vue fallback. Schedule the installed script every five minutes. Changes to the installed script require separate review and installation. Check `https://makindyesmc.go.ug/revision.txt` against the latest main SHA. For rollback, pause the schedule, switch the symlink to a verified earlier release and verify the site before resuming. Monitor disk usage and retain a previous working release.
 
-Keep `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` configured under the Netlify project's environment variables. Do not store those values in the workflow file.
+Set the Netlify site's published branch to `testing`, disable branch deploys and previews, and keep the test Supabase settings in Netlify. The ignore command skips Git builds outside `testing`. Check which Supabase project is connected before editing CMS content. Website builds do not apply database migrations. Apply `supabase/migrations/019_leadership_portraits.sql` once the production portrait URLs return images.
 
 ## Municipal CMS
 

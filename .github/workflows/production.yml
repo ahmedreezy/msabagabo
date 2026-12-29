@@ -1,37 +1,73 @@
-name: Verify production build
+name: Build and publish municipal website
 
 on:
+  workflow_dispatch:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main, testing]
 
 permissions:
   contents: read
 
 concurrency:
   group: production-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify-build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
         with:
           node-version: 22.13.0
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
+      - run: npm ci
       - name: Verify production build
-        run: npm run build
+        run: |
+          grep -E '^VITE_SUPABASE_(URL|PUBLISHABLE_KEY)=' .env.example > .env.production.local
+          npm run build
+          for file in index.html images/speaker.png images/pro.png images/pro-mask.svg; do
+            test -s "dist/$file"
+          done
+          grep -q 'xzjfkwlpnjedlwxysozm.supabase.co' dist/assets/*.js
+          printf '%s\n' "$GITHUB_SHA" > dist/revision.txt
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: municipal-site
+          path: dist/
+          retention-days: 2
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: municipal-site
+          path: dist
+      - name: Publish static files for the government server
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat dist/revision.txt)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          parents=()
+          if git ls-remote --exit-code origin refs/heads/production-dist >/dev/null; then
+            git fetch --depth=1 origin refs/heads/production-dist
+            parents=(-p FETCH_HEAD)
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/static-index"
+          git add -f -- dist/
+          tree=$(git write-tree --prefix=dist/)
+          commit=$(git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" "${parents[@]}" -m "Publish $GITHUB_SHA")
+          git push origin "$commit:refs/heads/production-dist"
