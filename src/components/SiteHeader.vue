@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
   <header ref="headerElement" class="site-header official-header corporate-header" :class="{ 'is-scrolled': isScrolled }">
     <div class="corporate-utility-bar">
       <div class="site-container corporate-utility-bar__inner">
-        <p>Official Government of Uganda website</p>
+        <p>Official Website of Makindye Ssabagabo Municipal Council</p>
         <div>
           <a href="tel:0800256260"><PhPhone :size="14" /> 0800 256 260</a>
           <a href="mailto:info@msabagabo.go.ug"><PhEnvelopeSimple :size="14" /> info@msabagabo.go.ug</a>
